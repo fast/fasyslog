@@ -12,9 +12,20 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#![deprecated(
+    since = "1.0.2",
+    note = "fasyslog is no longer maintained; use logforth-syslog instead"
+)]
 #![cfg_attr(docsrs, feature(doc_auto_cfg))]
 
 //! `fasyslog` is a fast syslog client written in Rust.
+//!
+//! # Deprecation
+//!
+//! `fasyslog` is no longer maintained. Use [`logforth-syslog`](https://docs.rs/logforth-syslog/0.1.0/logforth_syslog/),
+//! the maintained standalone successor, or
+//! [`logforth-append-syslog`](https://docs.rs/logforth-append-syslog/0.5.0/logforth_append_syslog/) when integrating
+//! with [`logforth`](https://docs.rs/logforth/0.31.0/logforth/). See the repository README for migration notes.
 //!
 //! # Overview
 //!

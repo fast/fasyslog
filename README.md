@@ -1,5 +1,9 @@
 # Fasyslog: A fast syslog client written in Rust
 
+> [!WARNING]
+>
+> Fasyslog is deprecated and is being archived. Development has moved to [`logforth-syslog`](https://docs.rs/logforth-syslog/0.1.0/logforth_syslog/) (part of [`fast/logforth`](https://github.com/fast/logforth)), which is the maintained standalone successor. Fasyslog 1.0.2 is the final planned release.
+
 [![Crates.io][crates-badge]][crates-url]
 [![Documentation][docs-badge]][docs-url]
 [![MSRV 1.75][msrv-badge]](https://www.whatrustisit.com)
@@ -30,53 +34,27 @@ Client library written in Rust to send messages to a Syslog server. Support impl
     * This implementation is based on [`rustls`](https://crates.io/crates/rustls) and requires features `rustls` turned on.
 * (unix only) Unix domain socket sender (datagram or stream)
 
-## Getting Started
+## Migration
 
-Add `fasyslog` to your `Cargo.toml`:
+Replace `fasyslog` with [`logforth-syslog`](https://docs.rs/logforth-syslog/0.1.0/logforth_syslog/), which has no dependency on `logforth-core` and can be adopted directly by any Rust project:
 
 ```shell
-cargo add fasyslog
+cargo add logforth-syslog
 ```
 
-```rust
-use fasyslog::Severity;
+Key differences when migrating from `fasyslog` to `logforth-syslog`:
 
-fn main() {
-    let mut sender = fasyslog::sender::tcp_well_known().unwrap();
-    let message = format!("Hello, fasyslog!");
-    // send a message with RFC 3164 format
-    sender.send_rfc3164(Severity::ERROR, message).unwrap();
-    sender.flush().unwrap();
+* **Formatting is decoupled from transport**: construct a [`SyslogContext`](https://docs.rs/logforth-syslog/0.1.0/logforth_syslog/struct.SyslogContext.html) and format into a reusable `&mut Vec<u8>` buffer with [`format_rfc3164`](https://docs.rs/logforth-syslog/0.1.0/logforth_syslog/fn.format_rfc3164.html) or [`format_rfc5424`](https://docs.rs/logforth-syslog/0.1.0/logforth_syslog/fn.format_rfc5424.html) (taking an explicit `SystemTime`), then send via `UdpSender`, `TcpSender`, `TcpTlsSender`, `UnixDatagramSender`, `UnixStreamSender`, or `Sender`.
+* **Caller-supplied TLS handshake**: the `rustls` and `native-tls` Cargo features are replaced by `TcpTlsSender::connect(addr, handshake)`, where your closure wraps each connected `std::net::TcpStream` with your TLS library of choice (defaulting to RFC 5425 `Framing::OctetCounting` with lazy reconnect).
+* **POSIX syslog, constructors, and toolchain**: `logforth-syslog` adds a Unix `posix` module (`openlog`, `syslog`, `closelog`) via `libc`, drops the `*_well_known` and `BroadcastSender` convenience wrappers in favor of explicit endpoints and sockets, upgrades `jiff` to `1.0`, and raises the MSRV to Rust `1.91.0`.
 
-    // send a message with RFC 5424 format
-    const EMPTY_MSGID: Option<&str> = None;
-    const EMPTY_STRUCTURED_DATA: Vec<fasyslog::SDElement> = Vec::new();
-    sender.send_rfc5424(Severity::ERROR, EMPTY_MSGID, EMPTY_STRUCTURED_DATA, message).unwrap();
-    sender.flush().unwrap();
-}
+If you want syslog integration with `log` or a structured logging pipeline, use [`logforth`](https://docs.rs/logforth/0.31.0/logforth/) with the `append-syslog` feature (or depend on [`logforth-append-syslog`](https://docs.rs/logforth-append-syslog/0.5.0/logforth_append_syslog/) directly) and configure `SocketSyslogBuilder` or `PosixSyslogBuilder`:
+
+```shell
+cargo add logforth --features append-syslog
 ```
 
-If you'd like to integrate with `log` crate, you can try the `logforth` example:
-
-```toml
-[dependencies]
-log = { version = "..." }
-logforth = { version = "...", features = ["syslog"] }
-```
-
-```rust
-use logforth::append::syslog::SyslogBuilder;
-
-fn main() {
-    let (append, _guard) = SyslogBuilder::tcp_well_known().unwrap().build();
-
-    logforth::builder()
-        .dispatch(|d| d.filter(log::LevelFilter::Trace).append(append))
-        .apply();
-
-    log::info!("This log will be written to syslog.");
-}
-```
+See the [`logforth-syslog` documentation](https://docs.rs/logforth-syslog/0.1.0/logforth_syslog/) and [`logforth-append-syslog` documentation](https://docs.rs/logforth-append-syslog/0.5.0/logforth_append_syslog/) for runnable examples.
 
 ## Example
 

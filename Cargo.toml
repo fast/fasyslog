@@ -14,10 +14,10 @@
 
 [package]
 name = "fasyslog"
-version = "1.0.1"
+version = "1.0.2"
 
 categories = ["development-tools::debugging"]
-description = "A fast syslog client written in Rust."
+description = "DEPRECATED: Use logforth-syslog for RFC 3164/5424 and POSIX syslog support."
 documentation = "https://docs.rs/fasyslog"
 edition = "2021"
 keywords = ["syslog", "logs", "logging"]
